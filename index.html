@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi Música</title>
+<style>
+body{font-family:system-ui;background:#121212;color:#fff;margin:0;padding:16px 16px 170px}
+input[type=search]{width:100%;box-sizing:border-box;padding:12px;margin:12px 0;border-radius:8px;border:0;font-size:16px}
+button,label{background:#6c5ce7;color:#fff;border:0;border-radius:8px;padding:12px 16px;font-size:16px;display:inline-block}
+li{display:flex;gap:8px;margin:8px 0}
+ul{list-style:none;padding:0}
+li button:first-child{flex:1;text-align:left;background:#242424;overflow-wrap:anywhere}
+li.on button:first-child{background:#6c5ce7}
+li button:last-child{background:#444}
+footer{position:fixed;bottom:0;left:0;right:0;background:#1e1e1e;padding:12px;text-align:center}
+audio{width:100%;margin:8px 0}
+</style>
+</head>
+<body>
+<h1>Mi Música</h1>
+<label>+ Agregar MP3<input id="files" type="file" accept="audio/*,.mp3" multiple hidden></label>
+<input id="search" type="search" placeholder="Buscar canción">
+<ul id="list"></ul>
+<footer>
+  <div id="now">Nada sonando</div>
+  <audio id="player" controls></audio>
+  <button id="prev">Anterior</button>
+  <button id="next">Siguiente</button>
+</footer>
+<script>
+const $ = id => document.getElementById(id);
+const player = $('player');
+let db, songs = [], current = null, url = null;
+
+const req = r => new Promise((ok, no) => {
+  r.onsuccess = () => ok(r.result);
+  r.onerror = () => no(r.error);
+});
+const store = mode => db.transaction('songs', mode).objectStore('songs');
+
+async function load() {
+  songs = await req(store('readonly').getAll());
+  songs.sort((a, b) => a.name.localeCompare(b.name));
+  render();
+}
+
+function render() {
+  const q = $('search').value.toLowerCase();
+  $('list').replaceChildren(...songs
+    .filter(s => s.name.toLowerCase().includes(q))
+    .map(s => {
+      const li = document.createElement('li');
+      if (s.id === current) li.className = 'on';
+      const play = document.createElement('button');
+      play.textContent = s.name;
+      play.onclick = () => playSong(s);
+      const del = document.createElement('button');
+      del.textContent = 'Borrar';
+      del.onclick = async () => {
+        if (!confirm('¿Borrar ' + s.name + '?')) return;
+        await req(store('readwrite').delete(s.id));
+        load();
+      };
+      li.append(play, del);
+      return li;
+    }));
+}
+
+function playSong(s) {
+  if (!s) return;
+  if (url) URL.revokeObjectURL(url);
+  url = URL.createObjectURL(s.file);
+  current = s.id;
+  player.src = url;
+  player.play().catch(() => {});
+  $('now').textContent = s.name;
+  if ('mediaSession' in navigator)
+    navigator.mediaSession.metadata = new MediaMetadata({ title: s.name });
+  render();
+}
+
+function move(step) {
+  if (!songs.length) return;
+  const i = songs.findIndex(s => s.id === current);
+  const n = i < 0 ? 0 : (i + step + songs.length) % songs.length;
+  playSong(songs[n]);
+}
+
+$('files').onchange = async e => {
+  try {
+    for (const file of [...e.target.files])
+      await req(store('readwrite').add({
+        name: file.name.replace(/\.[^.]+$/, ''), file
+      }));
+  } catch (err) {
+    alert('No se pudo guardar: ' + err.message);
+  }
+  e.target.value = '';
+  load();
+};
+$('search').oninput = render;
+$('prev').onclick = () => move(-1);
+$('next').onclick = () => move(1);
+player.onended = () => move(1);
+
+if ('mediaSession' in navigator) {
+  navigator.mediaSession.setActionHandler('previoustrack', () => move(-1));
+  navigator.mediaSession.setActionHandler('nexttrack', () => move(1));
+}
+
+(async () => {
+  const open = indexedDB.open('mi-musica', 1);
+  open.onupgradeneeded = () =>
+    open.result.createObjectStore('songs', { keyPath: 'id', autoIncrement: true });
+  db = await req(open);
+  navigator.storage?.persist?.();
+  load();
+  if (location.protocol === 'https:')
+    navigator.serviceWorker?.register('sw.js');
+})();
+</script>
+</body>
+</html>
