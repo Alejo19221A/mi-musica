@@ -3,12 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mi Música">
 <meta name="theme-color" content="#10131f">
 <title>Mi Música</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-6 -6 36 36'><rect x='-6' y='-6' width='36' height='36' rx='8' fill='%23ff7a59'/><path fill='white' d='M9 4l11-2v13a3 3 0 1 1-2-2.8V6.4L11 7.7V18a3 3 0 1 1-2-2.8z'/></svg>">
+<!-- INSTALAR: pega aquí las líneas de manifest e ícono -->
 <style>
-:root{--bg:#10131f;--card:#1b2033;--text:#f4f5fa;--soft:#9aa3bd;--accent:#ff7a59;--side:210px}
+:root{--bg:#10131f;--card:#1b2033;--text:#f4f5fa;--soft:#9aa3bd;--accent:#ff7a59;--active:#ffd54a;--side:210px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;
@@ -48,16 +51,24 @@ li.on .title{color:var(--accent);font-weight:700}
 #empty{text-align:center;color:var(--soft);padding:60px 10px;line-height:1.5}
 
 /* Reproductor */
-.player{position:fixed;left:0;right:0;bottom:0;background:#171b2b;border-top:1px solid #2a3048;
+.player{position:fixed;left:0;right:0;bottom:0;z-index:2;background:#171b2b;border-top:1px solid #2a3048;
   display:grid;grid-template-columns:1fr minmax(0,520px) 1fr;align-items:center;gap:16px;
   padding:12px 20px calc(env(safe-area-inset-bottom) + 12px)}
 .now{display:flex;align-items:center;gap:12px;min-width:0}
 .now .cover{width:56px;height:56px;background:#2a3048}
 .controls{display:flex;justify-content:center;align-items:center;gap:14px}
+.controls button{transition:background .15s,transform .1s;touch-action:manipulation}
+.controls button:active{transform:scale(.86)}
+.controls .icon{width:44px;height:44px;border-radius:50%}
 .controls .step{color:var(--text)}
-#toggle{width:50px;height:50px;border-radius:50%;background:var(--accent);color:#10131f;display:grid;place-items:center}
+.controls .icon.on{background:var(--active);color:#10131f}
+#toggle{width:52px;height:52px;border-radius:50%;background:var(--accent);color:#10131f;display:grid;place-items:center}
 .time{display:flex;align-items:center;gap:10px;color:var(--soft);font-size:13px;font-variant-numeric:tabular-nums;margin-top:6px}
 #seek{flex:1;min-width:0;accent-color:var(--accent);margin:0}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 190px);transform:translateX(-50%);z-index:3;
+  background:var(--active);color:#10131f;font-weight:700;border-radius:99px;padding:10px 18px;white-space:nowrap;
+  opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.show{opacity:1}
 
 /* Mensaje de repetidas */
 dialog{width:min(92vw,460px);background:var(--card);color:var(--text);border:0;border-radius:18px;padding:20px}
@@ -80,7 +91,7 @@ dialog p{margin:0;color:var(--soft);line-height:1.4}
   nav button{justify-content:center;padding:13px 0}
   h1{font-size:24px}
   .add{padding:10px 14px}
-  .icon{width:38px}
+  li .icon{width:38px}
   .player{display:block;padding-left:16px;padding-right:16px}
   .now .cover{width:46px;height:46px}
   .controls{margin-top:8px}
@@ -130,6 +141,7 @@ dialog p{margin:0;color:var(--soft);line-height:1.4}
     </div>
   </div>
 </div>
+<div id="toast" role="status"></div>
 
 <dialog id="review">
   <form method="dialog">
@@ -210,15 +222,16 @@ const SORTS = {
   new: (a, b) => b.id - a.id
 };
 
+// Toda la sección abierta, sin tener en cuenta el buscador
+function section() {
+  if (view === 'recent') return recent.map(byId).filter(Boolean);
+  const list = view === 'favs' ? songs.filter(s => favs.includes(s.id)) : [...songs];
+  return list.sort(SORTS[sortBy]);
+}
+
 function visible() {
-  let list;
-  if (view === 'recent') list = recent.map(byId).filter(Boolean);
-  else {
-    list = view === 'favs' ? songs.filter(s => favs.includes(s.id)) : [...songs];
-    list.sort(SORTS[sortBy]);
-  }
   const q = $('search').value.trim().toLowerCase();
-  return q ? list.filter(s => s.name.toLowerCase().includes(q)) : list;
+  return section().filter(s => s.name.toLowerCase().includes(q));
 }
 
 // Pantalla
@@ -268,6 +281,14 @@ function render() {
       render();
       scrollTo(0, 0);
     })));
+}
+
+let toastTimer;
+function toast(message) {
+  $('toast').textContent = message;
+  $('toast').classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('toast').classList.remove('show'), 1500);
 }
 
 function toggleFav(id) {
@@ -371,7 +392,7 @@ function makeQueue(id) {
 }
 
 function start(id) {
-  base = visible().map(s => s.id);
+  base = section().map(s => s.id);
   makeQueue(id);
   playSong(id);
 }
@@ -383,6 +404,7 @@ function playSong(id) {
   url = URL.createObjectURL(s.file);
   current = id;
   player.src = url;
+  player.loop = repeat;
   player.play().catch(() => {});
   if (old) URL.revokeObjectURL(old);
   recent = [id, ...recent.filter(x => x !== id)].slice(0, 30);
@@ -421,6 +443,7 @@ function showModes() {
   $('repeat').classList.toggle('on', repeat);
   $('shuffle').setAttribute('aria-pressed', shuffle);
   $('repeat').setAttribute('aria-pressed', repeat);
+  player.loop = repeat;
 }
 
 // Cargar, agregar y borrar
@@ -512,7 +535,7 @@ $('sort').value = sortBy;
 $('sort').onchange = () => {
   sortBy = $('sort').value;
   save('sort', sortBy);
-  const ids = visible().map(s => s.id);
+  const ids = section().map(s => s.id);
   if (ids.includes(current)) {
     base = ids;
     makeQueue(current);
@@ -524,11 +547,13 @@ $('shuffle').onclick = () => {
   save('shuffle', shuffle);
   showModes();
   if (current !== null) makeQueue(current);
+  toast(shuffle ? 'Aleatorio activado' : 'Canciones en orden');
 };
 $('repeat').onclick = () => {
   repeat = !repeat;
   save('repeat', repeat);
   showModes();
+  toast(repeat ? 'Repitiendo esta canción' : 'Repetir desactivado');
 };
 $('prev').onclick = () => move(-1);
 $('next').onclick = () => move(1);
@@ -537,12 +562,7 @@ player.onplay = () => $('toggle').innerHTML = icon('pause');
 player.onpause = () => $('toggle').innerHTML = icon('play');
 player.ontimeupdate = showTime;
 player.ondurationchange = showTime;
-player.onended = () => {
-  if (repeat) {
-    player.currentTime = 0;
-    player.play().catch(() => {});
-  } else move(1);
-};
+player.onended = () => move(1);
 $('seek').oninput = () => {
   if (player.duration > 0) player.currentTime = $('seek').value / 100 * player.duration;
 };
