@@ -2,114 +2,333 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mi Música">
+<meta name="theme-color" content="#10131f">
 <title>Mi Música</title>
 <style>
-body{font-family:system-ui;background:#121212;color:#fff;margin:0;padding:16px 16px 170px}
-input[type=search]{width:100%;box-sizing:border-box;padding:12px;margin:12px 0;border-radius:8px;border:0;font-size:16px}
-button,label{background:#6c5ce7;color:#fff;border:0;border-radius:8px;padding:12px 16px;font-size:16px;display:inline-block}
-li{display:flex;gap:8px;margin:8px 0}
-ul{list-style:none;padding:0}
-li button:first-child{flex:1;text-align:left;background:#242424;overflow-wrap:anywhere}
-li.on button:first-child{background:#6c5ce7}
-li button:last-child{background:#444}
-footer{position:fixed;bottom:0;left:0;right:0;background:#1e1e1e;padding:12px;text-align:center}
-audio{width:100%;margin:8px 0}
+:root{--bg:#10131f;--card:#1b2033;--text:#f4f5fa;--soft:#9aa3bd;--accent:#ff7a59}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;
+  padding:calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 220px)}
+button{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0}
+svg{width:24px;height:24px;fill:currentColor;fill-rule:evenodd;display:block}
+header{display:flex;justify-content:space-between;align-items:center}
+h1{margin:0;font-size:30px}
+#count{color:var(--soft);margin:4px 0 0}
+.add{background:var(--accent);color:#10131f;font-weight:700;border-radius:99px;padding:12px 18px;cursor:pointer}
+#search{width:100%;background:var(--card);color:var(--text);border:0;border-radius:12px;padding:12px 14px;font-size:16px;margin:18px 0 8px}
+.tools{display:flex;gap:8px;margin-bottom:10px}
+#sort,#mode{flex:1;min-width:0;min-height:44px;background:var(--card);color:var(--text);border:0;border-radius:12px;padding:0 12px;font-size:16px}
+#mode.on{background:var(--accent);color:#10131f;font-weight:700}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;border-radius:14px}
+li.on{background:var(--card)}
+.song{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;padding:8px}
+.cover{flex:none;width:46px;height:46px;border-radius:10px;display:grid;place-items:center;color:#fff}
+.info{min-width:0}
+.title,.artist{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.artist{color:var(--soft);font-size:14px;margin-top:2px}
+li.on .title{color:var(--accent);font-weight:700}
+.icon{flex:none;width:44px;height:44px;display:grid;place-items:center;color:var(--soft)}
+.icon.fav{color:var(--accent)}
+.del svg{width:18px;height:18px}
+#empty{text-align:center;color:var(--soft);padding:60px 20px;line-height:1.5}
+.bottom{position:fixed;left:0;right:0;bottom:0;background:#171b2b;padding-bottom:env(safe-area-inset-bottom)}
+#mini{padding:12px 16px 4px}
+.row{display:flex;align-items:center}
+.row .info{flex:1}
+.row .icon{color:var(--text)}
+#seek{width:100%;accent-color:var(--accent);margin:8px 0 0}
+nav{display:flex}
+nav button{flex:1;padding:10px 0;color:var(--soft);font-size:12px}
+nav svg{margin:0 auto 4px}
+nav button.on{color:var(--accent)}
 </style>
 </head>
 <body>
-<h1>Mi Música</h1>
-<label>+ Agregar MP3<input id="files" type="file" accept="audio/*,.mp3" multiple hidden></label>
-<input id="search" type="search" placeholder="Buscar canción">
+<header>
+  <div><h1 id="heading">Canciones</h1><p id="count"></p></div>
+  <label class="add">+ Agregar<input id="files" type="file" accept="audio/*,.mp3" multiple hidden></label>
+</header>
+<input id="search" type="search" placeholder="Buscar">
+<div class="tools">
+  <select id="sort" aria-label="Ordenar por">
+    <option value="title">Por canción</option>
+    <option value="artist">Por artista</option>
+    <option value="new">Recién agregadas</option>
+  </select>
+  <button id="mode"></button>
+</div>
 <ul id="list"></ul>
-<footer>
-  <div id="now">Nada sonando</div>
-  <audio id="player" controls></audio>
-  <button id="prev">Anterior</button>
-  <button id="next">Siguiente</button>
-</footer>
+<p id="empty" hidden></p>
+
+<div class="bottom">
+  <div id="mini" hidden>
+    <div class="row">
+      <div class="info"><div class="title" id="nowTitle"></div><div class="artist" id="nowArtist"></div></div>
+      <button class="icon" id="prev" aria-label="Anterior"></button>
+      <button class="icon" id="toggle" aria-label="Reproducir o pausar"></button>
+      <button class="icon" id="next" aria-label="Siguiente"></button>
+    </div>
+    <input id="seek" type="range" min="0" max="100" value="0" step="0.1" aria-label="Avance">
+  </div>
+  <nav id="nav"></nav>
+</div>
+<audio id="player"></audio>
+
 <script>
 const $ = id => document.getElementById(id);
 const player = $('player');
-let db, songs = [], current = null, url = null;
+const ICONS = {
+  note: 'M9 4l11-2v13a3 3 0 1 1-2-2.8V6.4L11 7.7V18a3 3 0 1 1-2-2.8z',
+  heart: 'M12 21S4.5 16.4 2 11.7C.3 8.2 2.2 4 6 4c2.4 0 4.5 1.3 6 3.5C13.5 5.3 15.6 4 18 4c3.8 0 5.7 4.2 4 7.7C19.5 16.4 12 21 12 21z',
+  clock: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 5v5.4l3.5 2-1 1.7L11 13.5V7z',
+  play: 'M8 5v14l11-7z',
+  pause: 'M6 5h4v14H6zM14 5h4v14h-4z',
+  next: 'M6 5v14l9-7zM16 5h2v14h-2z',
+  prev: 'M18 5v14l-9-7zM6 5h2v14H6z',
+  trash: 'M6 8h12l-1 13H7zM9 3h6l1 2h4v2H4V5h4z'
+};
+const icon = n => `<svg viewBox="0 0 24 24"><path d="${ICONS[n]}"/></svg>`;
+const VIEWS = {
+  songs: ['Canciones', 'note', 'Aún no tienes canciones. Toca "+ Agregar" para empezar.'],
+  favs: ['Favoritas', 'heart', 'Toca el corazón de una canción para verla aquí.'],
+  recent: ['Recientes', 'clock', 'Aquí saldrá lo último que escuches.']
+};
+const MODES = ['En orden', 'Aleatorio', 'Repetir canción'];
+
+// Datos guardados
+const read = (k, def) => {
+  try { return JSON.parse(localStorage.getItem('mi-musica-' + k)) ?? def; } catch { return def; }
+};
+const save = (k, v) => {
+  try { localStorage.setItem('mi-musica-' + k, JSON.stringify(v)); } catch {}
+};
+
+let db, songs = [], view = 'songs', current = null, url = null;
+let favs = read('favs', []), recent = read('recent', []);
+let mode = read('mode', 0), sortBy = read('sort', 'title');
+let base = [], queue = [];
 
 const req = r => new Promise((ok, no) => {
   r.onsuccess = () => ok(r.result);
   r.onerror = () => no(r.error);
 });
-const store = mode => db.transaction('songs', mode).objectStore('songs');
+const store = m => db.transaction('songs', m).objectStore('songs');
+const byId = id => songs.find(s => s.id === id);
 
-async function load() {
-  songs = await req(store('readonly').getAll());
-  songs.sort((a, b) => a.name.localeCompare(b.name));
-  render();
+// El nombre "Artista - Canción" se separa en dos
+function split(name) {
+  const i = name.indexOf(' - ');
+  return i < 0 ? [name, 'Artista desconocido'] : [name.slice(i + 3), name.slice(0, i)];
+}
+
+// Orden de la lista
+const compare = (a, b) => a.localeCompare(b, 'es', { sensitivity: 'base', numeric: true });
+const SORTS = {
+  title: (a, b) => compare(split(a.name)[0], split(b.name)[0]),
+  artist: (a, b) => {
+    const noA = !a.name.includes(' - '), noB = !b.name.includes(' - ');
+    return noA - noB || compare(split(a.name)[1], split(b.name)[1]) || SORTS.title(a, b);
+  },
+  new: (a, b) => b.id - a.id
+};
+
+function visible() {
+  let list;
+  if (view === 'recent') list = recent.map(byId).filter(Boolean);
+  else {
+    list = view === 'favs' ? songs.filter(s => favs.includes(s.id)) : [...songs];
+    list.sort(SORTS[sortBy]);
+  }
+  const q = $('search').value.trim().toLowerCase();
+  return q ? list.filter(s => s.name.toLowerCase().includes(q)) : list;
+}
+
+// Pantalla
+function button(cls, html, label, action) {
+  const b = document.createElement('button');
+  b.className = cls;
+  b.innerHTML = html;
+  if (label) b.setAttribute('aria-label', label);
+  b.onclick = action;
+  return b;
+}
+
+function row(s) {
+  const li = document.createElement('li');
+  if (s.id === current) li.className = 'on';
+  const [title, artist] = split(s.name);
+  const play = button('song',
+    `<span class="cover">${icon('note')}</span><div class="info"><div class="title"></div><div class="artist"></div></div>`,
+    '', () => start(s.id));
+  play.querySelector('.cover').style.background = `hsl(${s.id * 67 % 360} 45% 42%)`;
+  play.querySelector('.title').textContent = title;
+  play.querySelector('.artist').textContent = artist;
+  const isFav = favs.includes(s.id);
+  li.append(
+    play,
+    button('icon' + (isFav ? ' fav' : ''), icon('heart'), isFav ? 'Quitar de favoritas' : 'Agregar a favoritas', () => toggleFav(s.id)),
+    button('icon del', icon('trash'), 'Borrar', () => remove(s))
+  );
+  return li;
 }
 
 function render() {
-  const q = $('search').value.toLowerCase();
-  $('list').replaceChildren(...songs
-    .filter(s => s.name.toLowerCase().includes(q))
-    .map(s => {
-      const li = document.createElement('li');
-      if (s.id === current) li.className = 'on';
-      const play = document.createElement('button');
-      play.textContent = s.name;
-      play.onclick = () => playSong(s);
-      const del = document.createElement('button');
-      del.textContent = 'Borrar';
-      del.onclick = async () => {
-        if (!confirm('¿Borrar ' + s.name + '?')) return;
-        await req(store('readwrite').delete(s.id));
-        load();
-      };
-      li.append(play, del);
-      return li;
-    }));
+  const list = visible();
+  $('heading').textContent = VIEWS[view][0];
+  $('count').textContent = list.length + (list.length === 1 ? ' canción' : ' canciones');
+  $('sort').hidden = view === 'recent';
+  $('list').replaceChildren(...list.map(row));
+  $('empty').hidden = list.length > 0;
+  $('empty').textContent = $('search').value.trim() ? 'No encontré esa canción.' : VIEWS[view][2];
+  $('nav').replaceChildren(...Object.entries(VIEWS).map(([key, [name, ic]]) =>
+    button(key === view ? 'on' : '', icon(ic) + name, '', () => {
+      view = key;
+      $('search').value = '';
+      render();
+      scrollTo(0, 0);
+    })));
 }
 
-function playSong(s) {
+function toggleFav(id) {
+  favs = favs.includes(id) ? favs.filter(x => x !== id) : [...favs, id];
+  save('favs', favs);
+  render();
+}
+
+// Reproducción
+function makeQueue(id) {
+  queue = [...base];
+  if (mode !== 1) return;
+  queue = queue.filter(x => x !== id);
+  for (let i = queue.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [queue[i], queue[j]] = [queue[j], queue[i]];
+  }
+  queue.unshift(id);
+}
+
+function start(id) {
+  base = visible().map(s => s.id);
+  makeQueue(id);
+  playSong(id);
+}
+
+function playSong(id) {
+  const s = byId(id);
   if (!s) return;
-  if (url) URL.revokeObjectURL(url);
+  const old = url;
   url = URL.createObjectURL(s.file);
-  current = s.id;
+  current = id;
   player.src = url;
   player.play().catch(() => {});
-  $('now').textContent = s.name;
+  if (old) URL.revokeObjectURL(old);
+  recent = [id, ...recent.filter(x => x !== id)].slice(0, 30);
+  save('recent', recent);
+  const [title, artist] = split(s.name);
+  $('nowTitle').textContent = title;
+  $('nowArtist').textContent = artist;
+  $('mini').hidden = false;
   if ('mediaSession' in navigator)
-    navigator.mediaSession.metadata = new MediaMetadata({ title: s.name });
+    navigator.mediaSession.metadata = new MediaMetadata({ title, artist });
   render();
 }
 
 function move(step) {
-  if (!songs.length) return;
-  const i = songs.findIndex(s => s.id === current);
-  const n = i < 0 ? 0 : (i + step + songs.length) % songs.length;
-  playSong(songs[n]);
+  if (!queue.length) return;
+  const i = queue.indexOf(current);
+  playSong(queue[(i + step + queue.length) % queue.length]);
+}
+
+function showMode() {
+  $('mode').textContent = MODES[mode];
+  $('mode').classList.toggle('on', mode > 0);
+}
+
+// Agregar, borrar y cargar
+async function remove(s) {
+  if (!confirm('¿Borrar "' + s.name + '" de la app?')) return;
+  await req(store('readwrite').delete(s.id));
+  const without = a => a.filter(x => x !== s.id);
+  favs = without(favs); recent = without(recent);
+  base = without(base); queue = without(queue);
+  save('favs', favs); save('recent', recent);
+  if (s.id === current) {
+    player.pause();
+    current = null;
+    $('mini').hidden = true;
+  }
+  load();
+}
+
+async function load() {
+  songs = await req(store('readonly').getAll());
+  render();
 }
 
 $('files').onchange = async e => {
   try {
     for (const file of [...e.target.files])
-      await req(store('readwrite').add({
-        name: file.name.replace(/\.[^.]+$/, ''), file
-      }));
+      await req(store('readwrite').add({ name: file.name.replace(/\.[^.]+$/, ''), file }));
   } catch (err) {
     alert('No se pudo guardar: ' + err.message);
   }
   e.target.value = '';
   load();
 };
+
+// Botones
 $('search').oninput = render;
+$('sort').value = sortBy;
+$('sort').onchange = () => {
+  sortBy = $('sort').value;
+  save('sort', sortBy);
+  const ids = visible().map(s => s.id);
+  if (ids.includes(current)) {
+    base = ids;
+    makeQueue(current);
+  }
+  render();
+};
+$('mode').onclick = () => {
+  mode = (mode + 1) % MODES.length;
+  save('mode', mode);
+  showMode();
+  if (current !== null) makeQueue(current);
+};
+$('prev').innerHTML = icon('prev');
+$('next').innerHTML = icon('next');
+$('toggle').innerHTML = icon('play');
 $('prev').onclick = () => move(-1);
 $('next').onclick = () => move(1);
-player.onended = () => move(1);
+$('toggle').onclick = () => player.paused ? player.play().catch(() => {}) : player.pause();
+player.onplay = () => $('toggle').innerHTML = icon('pause');
+player.onpause = () => $('toggle').innerHTML = icon('play');
+player.onended = () => {
+  if (mode === 2) {
+    player.currentTime = 0;
+    player.play().catch(() => {});
+  } else move(1);
+};
+player.ontimeupdate = () => {
+  if (player.duration) $('seek').value = player.currentTime / player.duration * 100;
+};
+$('seek').oninput = () => {
+  if (player.duration) player.currentTime = $('seek').value / 100 * player.duration;
+};
 
 if ('mediaSession' in navigator) {
   navigator.mediaSession.setActionHandler('previoustrack', () => move(-1));
   navigator.mediaSession.setActionHandler('nexttrack', () => move(1));
 }
 
+// Inicio
 (async () => {
+  showMode();
   const open = indexedDB.open('mi-musica', 1);
   open.onupgradeneeded = () =>
     open.result.createObjectStore('songs', { keyPath: 'id', autoIncrement: true });
