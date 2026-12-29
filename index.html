@@ -8,45 +8,58 @@
 <meta name="theme-color" content="#10131f">
 <title>Mi Música</title>
 <style>
-:root{--bg:#10131f;--card:#1b2033;--text:#f4f5fa;--soft:#9aa3bd;--accent:#ff7a59}
+:root{--bg:#10131f;--card:#1b2033;--text:#f4f5fa;--soft:#9aa3bd;--accent:#ff7a59;--side:210px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;
-  padding:calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 220px)}
+  padding:calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 220px) calc(var(--side) + 24px)}
 button{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0}
-svg{width:24px;height:24px;fill:currentColor;fill-rule:evenodd;display:block}
-header{display:flex;justify-content:space-between;align-items:center}
+svg{width:24px;height:24px;fill:currentColor;fill-rule:evenodd;display:block;flex:none}
+#backdrop{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(50px);opacity:.35;z-index:-1}
+
+/* Menú lateral */
+aside{position:fixed;left:0;top:0;bottom:0;width:var(--side);background:#171b2be6;
+  padding:calc(env(safe-area-inset-top) + 24px) 12px 0}
+.brand{font-size:20px;font-weight:700;margin:0 12px 20px}
+nav button{display:flex;align-items:center;gap:14px;width:100%;padding:12px;border-radius:12px;color:var(--soft);margin-bottom:4px}
+nav button.on{background:var(--card);color:var(--accent);font-weight:700}
+
+/* Lista */
+header{display:flex;justify-content:space-between;align-items:center;gap:8px}
 h1{margin:0;font-size:30px}
 #count{color:var(--soft);margin:4px 0 0}
-.add{background:var(--accent);color:#10131f;font-weight:700;border-radius:99px;padding:12px 18px;cursor:pointer}
+.add{background:var(--accent);color:#10131f;font-weight:700;border-radius:99px;padding:12px 18px;cursor:pointer;white-space:nowrap}
 #search{width:100%;background:var(--card);color:var(--text);border:0;border-radius:12px;padding:12px 14px;font-size:16px;margin:18px 0 8px}
-.tools{display:flex;gap:8px}
-#sort,#mode{flex:1;min-width:0;min-height:44px;background:var(--card);color:var(--text);border:0;border-radius:12px;padding:0 12px;font-size:16px}
-#mode.on{background:var(--accent);color:#10131f;font-weight:700}
-#dups{color:var(--accent);padding:12px 0}
+.tools{display:flex;gap:8px;margin-bottom:12px}
+#sort,#dups{flex:1;min-width:0;min-height:44px;background:var(--card);color:var(--text);border:0;border-radius:12px;padding:0 10px;font-size:15px}
 ul{list-style:none;margin:0;padding:0}
 li{display:flex;align-items:center;border-radius:14px}
 li.on{background:var(--card)}
 .song{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;padding:8px}
-.cover{flex:none;width:46px;height:46px;border-radius:10px;display:grid;place-items:center;color:#fff}
+.cover{flex:none;width:46px;height:46px;border-radius:10px;display:grid;place-items:center;color:#fff;overflow:hidden}
+.cover img{width:100%;height:100%;object-fit:cover}
 .info{min-width:0}
 .title,.artist{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .artist{color:var(--soft);font-size:14px;margin-top:2px}
 li.on .title{color:var(--accent);font-weight:700}
-.icon{flex:none;width:44px;height:44px;display:grid;place-items:center;color:var(--soft)}
-.icon.fav{color:var(--accent)}
+.icon{flex:none;width:42px;height:44px;display:grid;place-items:center;color:var(--soft)}
+.icon.on{color:var(--accent)}
 .del svg{width:18px;height:18px}
-#empty{text-align:center;color:var(--soft);padding:60px 20px;line-height:1.5}
-.bottom{position:fixed;left:0;right:0;bottom:0;background:#171b2b;padding-bottom:env(safe-area-inset-bottom)}
-#mini{padding:12px 16px 4px}
-.row{display:flex;align-items:center}
-.row .info{flex:1}
-.row .icon{color:var(--text)}
-#seek{width:100%;accent-color:var(--accent);margin:8px 0 0}
-nav{display:flex}
-nav button{flex:1;padding:10px 0;color:var(--soft);font-size:12px}
-nav svg{margin:0 auto 4px}
-nav button.on{color:var(--accent)}
+#empty{text-align:center;color:var(--soft);padding:60px 10px;line-height:1.5}
+
+/* Reproductor */
+.player{position:fixed;left:0;right:0;bottom:0;background:#171b2b;border-top:1px solid #2a3048;
+  display:grid;grid-template-columns:1fr minmax(0,520px) 1fr;align-items:center;gap:16px;
+  padding:12px 20px calc(env(safe-area-inset-bottom) + 12px)}
+.now{display:flex;align-items:center;gap:12px;min-width:0}
+.now .cover{width:56px;height:56px;background:#2a3048}
+.controls{display:flex;justify-content:center;align-items:center;gap:14px}
+.controls .step{color:var(--text)}
+#toggle{width:50px;height:50px;border-radius:50%;background:var(--accent);color:#10131f;display:grid;place-items:center}
+.time{display:flex;align-items:center;gap:10px;color:var(--soft);font-size:13px;font-variant-numeric:tabular-nums;margin-top:6px}
+#seek{flex:1;min-width:0;accent-color:var(--accent);margin:0}
+
+/* Mensaje de repetidas */
 dialog{width:min(92vw,460px);background:var(--card);color:var(--text);border:0;border-radius:18px;padding:20px}
 dialog::backdrop{background:#000a}
 dialog h2{margin:0 0 6px;font-size:20px}
@@ -57,9 +70,30 @@ dialog p{margin:0;color:var(--soft);line-height:1.4}
 .actions{display:flex;gap:10px}
 .actions button{flex:1;padding:12px;border-radius:12px;background:#2a3048}
 .actions .main{background:var(--accent);color:#10131f;font-weight:700}
+
+/* Celular */
+@media (max-width:700px){
+  :root{--side:56px}
+  body{padding-left:calc(var(--side) + 12px);padding-right:12px;padding-bottom:calc(env(safe-area-inset-bottom) + 230px)}
+  aside{padding-left:4px;padding-right:4px}
+  .brand,nav span{display:none}
+  nav button{justify-content:center;padding:13px 0}
+  h1{font-size:24px}
+  .add{padding:10px 14px}
+  .icon{width:38px}
+  .player{display:block;padding-left:16px;padding-right:16px}
+  .now .cover{width:46px;height:46px}
+  .controls{margin-top:8px}
+}
 </style>
 </head>
 <body>
+<img id="backdrop" alt="" hidden>
+<aside>
+  <div class="brand">Mi Música</div>
+  <nav id="nav"></nav>
+</aside>
+
 <header>
   <div><h1 id="heading">Canciones</h1><p id="count"></p></div>
   <label class="add">+ Agregar<input id="files" type="file" accept="audio/*,.mp3" multiple hidden></label>
@@ -71,23 +105,30 @@ dialog p{margin:0;color:var(--soft);line-height:1.4}
     <option value="artist">Por artista</option>
     <option value="new">Recién agregadas</option>
   </select>
-  <button id="mode"></button>
+  <button id="dups">Repetidas</button>
 </div>
-<button id="dups">Buscar repetidas</button>
 <ul id="list"></ul>
 <p id="empty" hidden></p>
 
-<div class="bottom">
-  <div id="mini" hidden>
-    <div class="row">
-      <div class="info"><div class="title" id="nowTitle"></div><div class="artist" id="nowArtist"></div></div>
-      <button class="icon" id="prev" aria-label="Anterior"></button>
-      <button class="icon" id="toggle" aria-label="Reproducir o pausar"></button>
-      <button class="icon" id="next" aria-label="Siguiente"></button>
-    </div>
-    <input id="seek" type="range" min="0" max="100" value="0" step="0.1" aria-label="Avance">
+<div class="player" id="bar" hidden>
+  <div class="now">
+    <span class="cover" id="nowCover"></span>
+    <div class="info"><div class="title" id="nowTitle"></div><div class="artist" id="nowArtist"></div></div>
   </div>
-  <nav id="nav"></nav>
+  <div>
+    <div class="controls">
+      <button class="icon" id="shuffle" aria-label="Aleatorio"></button>
+      <button class="icon step" id="prev" aria-label="Anterior"></button>
+      <button id="toggle" aria-label="Reproducir o pausar"></button>
+      <button class="icon step" id="next" aria-label="Siguiente"></button>
+      <button class="icon" id="repeat" aria-label="Repetir canción"></button>
+    </div>
+    <div class="time">
+      <span id="timeNow">0:00</span>
+      <input id="seek" type="range" min="0" max="100" value="0" step="0.1" aria-label="Avance">
+      <span id="timeEnd">0:00</span>
+    </div>
+  </div>
 </div>
 
 <dialog id="review">
@@ -114,7 +155,9 @@ const ICONS = {
   pause: 'M6 5h4v14H6zM14 5h4v14h-4z',
   next: 'M6 5v14l9-7zM16 5h2v14h-2z',
   prev: 'M18 5v14l-9-7zM6 5h2v14H6z',
-  trash: 'M6 8h12l-1 13H7zM9 3h6l1 2h4v2H4V5h4z'
+  trash: 'M6 8h12l-1 13H7zM9 3h6l1 2h4v2H4V5h4z',
+  shuffle: 'M10.6 9.2 5.4 4 4 5.4l5.2 5.2zM14.5 4l2 2L4 18.6 5.4 20 18 7.5l2 2V4zM14.8 13.4l-1.4 1.4 3.1 3.1-2 2.1H20v-5.5l-2 2z',
+  repeat: 'M7 7h10v3l4-4-4-4v3H5v6h2zM17 17H7v-3l-4 4 4 4v-3h12v-6h-2zM13 15V9h-1l-2 1v1h1.5v4z'
 };
 const icon = n => `<svg viewBox="0 0 24 24"><path d="${ICONS[n]}"/></svg>`;
 const VIEWS = {
@@ -122,7 +165,6 @@ const VIEWS = {
   favs: ['Favoritas', 'heart', 'Toca el corazón de una canción para verla aquí.'],
   recent: ['Recientes', 'clock', 'Aquí saldrá lo último que escuches.']
 };
-const MODES = ['En orden', 'Aleatorio', 'Repetir canción'];
 
 // Datos guardados
 const read = (k, def) => {
@@ -132,9 +174,10 @@ const save = (k, v) => {
   try { localStorage.setItem('mi-musica-' + k, JSON.stringify(v)); } catch {}
 };
 
-let db, songs = [], view = 'songs', current = null, url = null;
+let db, songs = [], view = 'songs', current = null, url = null, coverUrl = null;
 let favs = read('favs', []), recent = read('recent', []);
-let mode = read('mode', 0), sortBy = read('sort', 'title');
+let shuffle = read('shuffle', false), repeat = read('repeat', false);
+let sortBy = read('sort', 'title');
 let base = [], queue = [];
 
 const req = r => new Promise((ok, no) => {
@@ -201,7 +244,7 @@ function row(s) {
   const isFav = favs.includes(s.id);
   li.append(
     play,
-    button('icon' + (isFav ? ' fav' : ''), icon('heart'), isFav ? 'Quitar de favoritas' : 'Agregar a favoritas', () => toggleFav(s.id)),
+    button('icon' + (isFav ? ' on' : ''), icon('heart'), isFav ? 'Quitar de favoritas' : 'Agregar a favoritas', () => toggleFav(s.id)),
     button('icon del', icon('trash'), 'Borrar', () => {
       if (confirm('¿Borrar "' + s.name + '" de la app?')) removeSongs([s]);
     })
@@ -219,7 +262,7 @@ function render() {
   $('empty').hidden = list.length > 0;
   $('empty').textContent = $('search').value.trim() ? 'No encontré esa canción.' : VIEWS[view][2];
   $('nav').replaceChildren(...Object.entries(VIEWS).map(([key, [name, ic]]) =>
-    button(key === view ? 'on' : '', icon(ic) + name, '', () => {
+    button(key === view ? 'on' : '', `${icon(ic)}<span>${name}</span>`, name, () => {
       view = key;
       $('search').value = '';
       render();
@@ -257,10 +300,68 @@ function review(title, help, names, okText, cancelText) {
   });
 }
 
+// Carátula guardada dentro del MP3 (etiquetas ID3)
+async function readCover(file) {
+  const head = new Uint8Array(await file.slice(0, 10).arrayBuffer());
+  if (String.fromCharCode(...head.subarray(0, 3)) !== 'ID3' || head[3] < 3) return null;
+  const v4 = head[3] === 4;
+  const safe = (b, i) => b[i] << 21 | b[i + 1] << 14 | b[i + 2] << 7 | b[i + 3];
+  const int = (b, i) => (b[i] << 24 | b[i + 1] << 16 | b[i + 2] << 8 | b[i + 3]) >>> 0;
+  const b = new Uint8Array(await file.slice(10, 10 + safe(head, 6)).arrayBuffer());
+  let p = 0;
+  if (head[5] & 0x40) p = v4 ? safe(b, 0) : int(b, 0) + 4;
+  while (p + 10 <= b.length && b[p]) {
+    const id = String.fromCharCode(...b.subarray(p, p + 4));
+    const len = v4 ? safe(b, p + 4) : int(b, p + 4);
+    if (len <= 0) break;
+    if (id === 'APIC') {
+      const extra = v4 && b[p + 9] & 1 ? 4 : 0;
+      const d = b.subarray(p + 10 + extra, p + 10 + len);
+      let i = d.indexOf(0, 1);
+      const type = String.fromCharCode(...d.subarray(1, i)).includes('png') ? 'image/png' : 'image/jpeg';
+      i += 2;
+      if (d[0] === 1 || d[0] === 2) {
+        while (i + 1 < d.length && (d[i] || d[i + 1])) i += 2;
+        i += 2;
+      } else i = d.indexOf(0, i) + 1;
+      return new Blob([d.subarray(i)], { type });
+    }
+    p += 10 + len;
+  }
+  return null;
+}
+
+function clearCover() {
+  $('nowCover').innerHTML = icon('note');
+  $('backdrop').hidden = true;
+  $('backdrop').removeAttribute('src');
+  if (coverUrl) URL.revokeObjectURL(coverUrl);
+  coverUrl = null;
+}
+
+async function showCover(s, title, artist) {
+  clearCover();
+  const blob = await readCover(s.file).catch(() => null);
+  if (!blob || current !== s.id) return;
+  if (coverUrl) URL.revokeObjectURL(coverUrl);
+  const src = coverUrl = URL.createObjectURL(blob);
+  const img = new Image();
+  img.alt = '';
+  img.onload = () => {
+    if (coverUrl !== src) return;
+    $('nowCover').replaceChildren(img);
+    $('backdrop').src = src;
+    $('backdrop').hidden = false;
+    if ('mediaSession' in navigator)
+      navigator.mediaSession.metadata = new MediaMetadata({ title, artist, artwork: [{ src, type: blob.type }] });
+  };
+  img.src = src;
+}
+
 // Reproducción
 function makeQueue(id) {
   queue = [...base];
-  if (mode !== 1) return;
+  if (!shuffle) return;
   queue = queue.filter(x => x !== id);
   for (let i = queue.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -289,9 +390,11 @@ function playSong(id) {
   const [title, artist] = split(s.name);
   $('nowTitle').textContent = title;
   $('nowArtist').textContent = artist;
-  $('mini').hidden = false;
+  $('bar').hidden = false;
+  showTime();
   if ('mediaSession' in navigator)
     navigator.mediaSession.metadata = new MediaMetadata({ title, artist });
+  showCover(s, title, artist);
   render();
 }
 
@@ -301,9 +404,23 @@ function move(step) {
   playSong(queue[(i + step + queue.length) % queue.length]);
 }
 
-function showMode() {
-  $('mode').textContent = MODES[mode];
-  $('mode').classList.toggle('on', mode > 0);
+const clock = t => {
+  if (!Number.isFinite(t)) return '0:00';
+  return Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+};
+
+function showTime() {
+  const total = player.duration;
+  $('timeNow').textContent = clock(player.currentTime);
+  $('timeEnd').textContent = clock(total);
+  $('seek').value = total > 0 ? player.currentTime / total * 100 : 0;
+}
+
+function showModes() {
+  $('shuffle').classList.toggle('on', shuffle);
+  $('repeat').classList.toggle('on', repeat);
+  $('shuffle').setAttribute('aria-pressed', shuffle);
+  $('repeat').setAttribute('aria-pressed', repeat);
 }
 
 // Cargar, agregar y borrar
@@ -361,7 +478,8 @@ async function removeSongs(list) {
   if (gone.has(current)) {
     player.pause();
     current = null;
-    $('mini').hidden = true;
+    $('bar').hidden = true;
+    clearCover();
   }
   await load();
 }
@@ -387,6 +505,8 @@ $('dups').onclick = async () => {
 };
 
 // Botones
+for (const n of ['shuffle', 'prev', 'next', 'repeat']) $(n).innerHTML = icon(n);
+$('toggle').innerHTML = icon('play');
 $('search').oninput = render;
 $('sort').value = sortBy;
 $('sort').onchange = () => {
@@ -399,31 +519,32 @@ $('sort').onchange = () => {
   }
   render();
 };
-$('mode').onclick = () => {
-  mode = (mode + 1) % MODES.length;
-  save('mode', mode);
-  showMode();
+$('shuffle').onclick = () => {
+  shuffle = !shuffle;
+  save('shuffle', shuffle);
+  showModes();
   if (current !== null) makeQueue(current);
 };
-$('prev').innerHTML = icon('prev');
-$('next').innerHTML = icon('next');
-$('toggle').innerHTML = icon('play');
+$('repeat').onclick = () => {
+  repeat = !repeat;
+  save('repeat', repeat);
+  showModes();
+};
 $('prev').onclick = () => move(-1);
 $('next').onclick = () => move(1);
 $('toggle').onclick = () => player.paused ? player.play().catch(() => {}) : player.pause();
 player.onplay = () => $('toggle').innerHTML = icon('pause');
 player.onpause = () => $('toggle').innerHTML = icon('play');
+player.ontimeupdate = showTime;
+player.ondurationchange = showTime;
 player.onended = () => {
-  if (mode === 2) {
+  if (repeat) {
     player.currentTime = 0;
     player.play().catch(() => {});
   } else move(1);
 };
-player.ontimeupdate = () => {
-  if (player.duration) $('seek').value = player.currentTime / player.duration * 100;
-};
 $('seek').oninput = () => {
-  if (player.duration) player.currentTime = $('seek').value / 100 * player.duration;
+  if (player.duration > 0) player.currentTime = $('seek').value / 100 * player.duration;
 };
 
 if ('mediaSession' in navigator) {
@@ -433,7 +554,7 @@ if ('mediaSession' in navigator) {
 
 // Inicio
 (async () => {
-  showMode();
+  showModes();
   const open = indexedDB.open('mi-musica', 1);
   open.onupgradeneeded = () =>
     open.result.createObjectStore('songs', { keyPath: 'id', autoIncrement: true });
