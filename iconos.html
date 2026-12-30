@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Íconos</title>
+<p>Toca cada ícono para descargarlo:</p>
+<script>
+for (const size of [192, 512]) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, size, size);
+  g.addColorStop(0, '#ff7a59');
+  g.addColorStop(1, '#8b3fd1');
+  x.fillStyle = g;
+  x.fillRect(0, 0, size, size);
+  x.translate(size * .2, size * .2);
+  x.scale(size * .6 / 24, size * .6 / 24);
+  x.fillStyle = '#fff';
+  x.fill(new Path2D('M9 4l11-2v13a3 3 0 1 1-2-2.8V6.4L11 7.7V18a3 3 0 1 1-2-2.8z'));
+  const a = document.createElement('a');
+  a.href = c.toDataURL('image/png');
+  a.download = `icono-${size}.png`;
+  a.append(c);
+  document.body.append(a, ' ');
+}
+</script>
