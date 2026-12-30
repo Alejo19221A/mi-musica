@@ -12,7 +12,9 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icono-192.png">
 <style>
-:root{--bg:#10131f;--card:#1b2033;--text:#f4f5fa;--soft:#9aa3bd;--accent:#ff7a59;--active:#ffd54a;--side:210px}
+@property --accent{syntax:'<color>';inherits:true;initial-value:#ff7a59}
+:root{--bg:#10131f;--card:#1b2033;--text:#f4f5fa;--soft:#9aa3bd;--panel:#171b2b;--line:#2a3048;
+  --accent:#ff7a59;--on:#10131f;--active:#ffd54a;--side:210px;transition:--accent .9s}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;
@@ -23,10 +25,10 @@ svg{width:24px;height:24px;fill:currentColor;fill-rule:evenodd;display:block;fle
 #backdrop{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(50px);opacity:.35;z-index:-1}
 
 /* Menú lateral */
-aside{position:fixed;left:0;top:0;bottom:0;width:var(--side);background:#171b2be6;
+aside{position:fixed;left:0;top:0;bottom:0;width:var(--side);background:var(--panel);
   padding:calc(env(safe-area-inset-top) + 24px) 12px 0}
 .brand{font-size:20px;font-weight:700;margin:0 12px 20px}
-nav button{display:flex;align-items:center;gap:14px;width:100%;padding:12px;border-radius:12px;color:var(--soft);margin-bottom:4px}
+nav button,#settings{display:flex;align-items:center;gap:14px;width:100%;padding:12px;border-radius:12px;color:var(--soft);margin-bottom:4px}
 nav button.on{background:var(--card);color:var(--accent);font-weight:700}
 
 /* Lista */
@@ -34,13 +36,13 @@ header{display:flex;justify-content:space-between;align-items:center;gap:8px}
 h1{margin:0;font-size:30px;overflow-wrap:anywhere}
 #back{color:var(--accent);padding:0 0 8px}
 #count{color:var(--soft);margin:4px 0 0}
-.add{background:var(--accent);color:#10131f;font-weight:700;border-radius:99px;padding:12px 18px;cursor:pointer;white-space:nowrap}
+.add{background:var(--accent);color:var(--on);font-weight:700;border-radius:99px;padding:12px 18px;cursor:pointer;white-space:nowrap}
 #search{width:100%;background:var(--card);color:var(--text);border:0;border-radius:12px;padding:12px 14px;font-size:16px;margin:18px 0 8px}
 .tools{display:flex;gap:8px;margin-bottom:12px}
 #sort,#dups{flex:1;min-width:0;min-height:44px;background:var(--card);color:var(--text);border:0;border-radius:12px;padding:0 10px;font-size:15px}
 ul{list-style:none;margin:0;padding:0}
-li{display:flex;align-items:center;border-radius:14px}
-li.on{background:var(--card)}
+#list li{display:flex;align-items:center;border-radius:14px}
+#list li.on{background:var(--card)}
 .song{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;padding:8px}
 .cover{flex:none;width:46px;height:46px;border-radius:10px;display:grid;place-items:center;color:#fff;overflow:hidden}
 .cover.round{border-radius:50%}
@@ -54,29 +56,37 @@ li.on .title{color:var(--accent);font-weight:700}
 .del svg{width:18px;height:18px}
 #empty{text-align:center;color:var(--soft);padding:60px 10px;line-height:1.5}
 
+/* Resumen */
+#stats{display:grid;gap:12px;margin-top:18px}
+#stats select,.stat{background:var(--card);color:var(--text);border:0;border-radius:16px;padding:16px;font-size:16px}
+.stat h2{margin:0 0 8px;font-size:15px;color:var(--soft);font-weight:500}
+.stat .big{font-size:30px;font-weight:800;color:var(--accent);overflow-wrap:anywhere}
+.stat ol{margin:10px 0 0;padding-left:22px;line-height:1.7;overflow-wrap:anywhere}
+
 /* Reproductor */
-.player{position:fixed;left:0;right:0;bottom:0;z-index:2;background:#171b2b;border-top:1px solid #2a3048;overflow:hidden;
+.player{position:fixed;left:0;right:0;bottom:0;z-index:2;background:var(--panel);border-top:1px solid var(--line);overflow:hidden;
   display:grid;grid-template-columns:1fr minmax(0,520px) 1fr;align-items:center;gap:16px;
   padding:14px 20px calc(env(safe-area-inset-bottom) + 14px)}
 .head{display:flex;align-items:center;min-width:0}
 .now{flex:1;display:flex;align-items:center;gap:12px;min-width:0;text-align:left}
-.now .cover{width:56px;height:56px;background:#2a3048}
+.now .cover{width:56px;height:56px;background:var(--line)}
 .controls{display:flex;justify-content:center;align-items:center;gap:14px}
 .controls button{transition:background .15s,transform .1s;touch-action:manipulation}
 .controls button:active{transform:scale(.86)}
 .controls .icon{width:44px;height:44px;border-radius:50%}
 .controls .step{color:var(--text)}
 .controls .icon.on{background:var(--active);color:#10131f}
-#toggle{width:52px;height:52px;border-radius:50%;background:var(--accent);color:#10131f;display:grid;place-items:center}
+#toggle{width:52px;height:52px;border-radius:50%;background:var(--accent);color:var(--on);display:grid;place-items:center}
 .time{display:flex;align-items:center;gap:10px;color:var(--soft);font-size:13px;font-variant-numeric:tabular-nums;margin-top:8px}
 #seek{flex:1;min-width:0;accent-color:var(--accent);margin:0}
-#close,#fullBack{display:none}
+#close,#fullBack,#glow{display:none}
+.ghost{position:fixed;z-index:1;background:var(--line);pointer-events:none}
 #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 150px);transform:translateX(-50%);z-index:3;
   background:var(--active);color:#10131f;font-weight:700;border-radius:99px;padding:10px 18px;white-space:nowrap;
   opacity:0;transition:opacity .2s;pointer-events:none}
 #toast.show{opacity:1}
 
-/* Mensaje de repetidas */
+/* Ventanas */
 dialog{width:min(92vw,460px);background:var(--card);color:var(--text);border:0;border-radius:18px;padding:20px}
 dialog::backdrop{background:#000a}
 dialog h2{margin:0 0 6px;font-size:20px}
@@ -85,16 +95,22 @@ dialog p{margin:0;color:var(--soft);line-height:1.4}
 #reviewList label{display:flex;gap:12px;align-items:center;padding:10px 0;overflow-wrap:anywhere}
 #reviewList input{flex:none;width:22px;height:22px;accent-color:var(--accent)}
 .actions{display:flex;gap:10px}
-.actions button{flex:1;padding:12px;border-radius:12px;background:#2a3048}
-.actions .main{background:var(--accent);color:#10131f;font-weight:700}
+.actions button{flex:1;padding:12px;border-radius:12px;background:var(--line)}
+.actions .main{background:var(--accent);color:var(--on);font-weight:700}
+#options label{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0}
+#options select{background:var(--line);color:var(--text);border:0;border-radius:10px;padding:10px;font-size:16px}
+#options input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:var(--accent)}
+#options input[type=color]{width:52px;height:38px;border:0;background:none}
+#stage{position:relative;height:130px;overflow:hidden;margin:6px 0 12px}
+#stage .cover{position:absolute;left:calc(50% - 50px);top:15px;width:100px;height:100px}
 
 /* Celular */
 @media (max-width:700px){
   :root{--side:56px}
   body{padding-left:calc(var(--side) + 12px);padding-right:12px;padding-bottom:calc(env(safe-area-inset-bottom) + 300px)}
   aside{padding-left:4px;padding-right:4px}
-  .brand,nav span{display:none}
-  nav button{justify-content:center;padding:13px 0}
+  .brand,nav span,#settings span{display:none}
+  nav button,#settings{justify-content:center;padding:13px 0}
   h1{font-size:24px}
   .add{padding:10px 14px}
   li .icon{width:38px}
@@ -111,10 +127,18 @@ dialog p{margin:0;color:var(--soft);line-height:1.4}
 }
 
 /* Pantalla grande */
-.player.full{top:0;border:0;display:flex;flex-direction:column;justify-content:center;gap:28px;
+.player.full{--text:#fff;--soft:#d5d9e6;background:#12141d;color:#fff;top:0;border:0;
+  display:flex;flex-direction:column;justify-content:center;gap:28px;
   padding:calc(env(safe-area-inset-top) + 60px) 28px calc(env(safe-area-inset-bottom) + 32px)}
 .full #fullBack[src]{display:block;position:absolute;inset:-60px;width:calc(100% + 120px);height:calc(100% + 120px);
   object-fit:cover;filter:blur(45px) brightness(.5);z-index:-1}
+.full #glow{display:block;position:absolute;inset:-35%;z-index:-1;opacity:.6;pointer-events:none;
+  background:radial-gradient(circle at 30% 35%,var(--c1),transparent 40%),
+    radial-gradient(circle at 70% 40%,var(--c2),transparent 38%),
+    radial-gradient(circle at 50% 72%,var(--c3),transparent 40%);
+  animation:glow 14s ease-in-out infinite alternate;animation-play-state:paused}
+.full.playing #glow{animation-play-state:running}
+@keyframes glow{from{transform:rotate(0) scale(1)}to{transform:rotate(70deg) scale(1.25)}}
 .full #close{display:grid;place-items:center;position:absolute;left:14px;top:calc(env(safe-area-inset-top) + 10px);width:48px;height:48px}
 .full .head{position:relative;width:100%;max-width:420px}
 .full .now{flex-direction:column;align-items:stretch;gap:24px;cursor:default}
@@ -122,12 +146,13 @@ dialog p{margin:0;color:var(--soft);line-height:1.4}
 .full .cover svg{width:40%;height:40%}
 .full .info{padding-right:56px}
 .full .title{font-size:24px;font-weight:700}
-.full .artist{font-size:17px;color:#d5d9e6}
+.full .artist{font-size:17px}
 .full #nowFav{position:absolute;right:0;bottom:4px;width:48px;height:48px}
 .full #nowFav svg{width:30px;height:30px}
 .full .deck{width:100%;max-width:420px;display:flex;flex-direction:column-reverse;gap:20px}
 .full .controls{margin:0;gap:0;justify-content:space-between}
-.full .time{margin:0;color:#d5d9e6}
+.full .time{margin:0}
+@media (prefers-reduced-motion:reduce){.full #glow{animation:none}}
 </style>
 </head>
 <body>
@@ -156,6 +181,7 @@ dialog p{margin:0;color:var(--soft);line-height:1.4}
 
 <div class="player" id="bar" hidden>
   <img id="fullBack" alt="">
+  <div id="glow"></div>
   <button id="close" aria-label="Cerrar pantalla grande"></button>
   <div class="head">
     <button class="now" id="open">
@@ -203,6 +229,8 @@ const ICONS = {
   person: 'M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM2 22c0-5 4.5-8 10-8s10 3 10 8z',
   bars: 'M4 12h4v9H4zM10 4h4v17h-4zM16 8h4v13h-4z',
   clock: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 5v5.4l3.5 2-1 1.7L11 13.5V7z',
+  star: 'M12 2l3 6.5 7 .9-5.1 4.9 1.3 7L12 17.8l-6.2 3.5 1.3-7L2 9.4l7-.9z',
+  sliders: 'M3 6h10v2H3zM17 6h4v2h-4zM14 4h2v6h-2zM3 16h4v2H3zM11 16h10v2H11zM8 14h2v6H8z',
   down: 'M5 8l7 7 7-7 1.5 1.5L12 18 3.5 9.5z',
   play: 'M8 5v14l11-7z',
   pause: 'M6 5h4v14H6zM14 5h4v14h-4z',
@@ -666,7 +694,7 @@ $('close').onclick = () => setFull(false);
 $('nowFav').onclick = () => { if (current !== null) toggleFav(current); };
 $('back').onclick = () => goTo('artists');
 document.addEventListener('keydown', e => { if (e.key === 'Escape') setFull(false); });
-$('search').oninput = render;
+$('search').oninput = () => render();
 $('sort').value = sortBy;
 $('sort').onchange = () => {
   sortBy = $('sort').value;
@@ -703,6 +731,7 @@ player.onended = () => move(1);
 $('seek').oninput = () => {
   if (player.duration > 0) player.currentTime = $('seek').value / 100 * player.duration;
 };
+
 // Seguir donde ibas
 let restoring = false, restored = false, lastSave = 0;
 
@@ -734,10 +763,12 @@ load = async () => {
   playSong(last.id);
   player.pause();
 };
+
 // Colores, temas, resumen y transiciones
 try {
   const settings = {
-    mode: 'dark', color: '#ff7a59', auto: true, gapless: true, fade: true, ...read('settings', {})
+    mode: 'dark', color: '#ff7a59', auto: true, gapless: true, fade: true,
+    cover: 'slide', mixStyle: 'dj', mixTime: '8', ...read('settings', {})
   };
   const root = document.documentElement;
   const el = (tag, cls = '', text = '') => {
@@ -746,38 +777,6 @@ try {
     node.textContent = text;
     return node;
   };
-
-  const css = el('style');
-  css.textContent = `
-@property --accent{syntax:'<color>';inherits:true;initial-value:#ff7a59}
-:root{--panel:#171b2b;--line:#2a3048;--on:#10131f;transition:--accent .9s}
-aside,.player{background:var(--panel)}
-.player{border-color:var(--line)}
-.now .cover,.actions button{background:var(--line)}
-.add,#toggle,.actions .main{color:var(--on)}
-.player.full{--text:#fff;--soft:#d5d9e6;background:#12141d;color:#fff}
-#settings{display:flex;align-items:center;gap:14px;width:100%;padding:12px;color:var(--soft)}
-.ghost{position:fixed;z-index:1;background:var(--line);pointer-events:none}
-#glow{display:none}
-.full #glow{display:block;position:absolute;inset:-35%;z-index:-1;opacity:.6;pointer-events:none;
-  background:radial-gradient(circle at 30% 35%,var(--c1),transparent 40%),
-    radial-gradient(circle at 70% 40%,var(--c2),transparent 38%),
-    radial-gradient(circle at 50% 72%,var(--c3),transparent 40%);
-  animation:glow 14s ease-in-out infinite alternate;animation-play-state:paused}
-.full.playing #glow{animation-play-state:running}
-@keyframes glow{from{transform:rotate(0) scale(1)}to{transform:rotate(70deg) scale(1.25)}}
-#options label{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0}
-#options select{background:var(--line);color:var(--text);border:0;border-radius:10px;padding:10px;font-size:16px}
-#options input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:var(--accent)}
-#options input[type=color]{width:52px;height:38px;border:0;background:none}
-#stats{display:grid;gap:12px}
-#stats select,.stat{background:var(--card);color:var(--text);border:0;border-radius:16px;padding:16px;font-size:16px}
-.stat h2{margin:0 0 8px;font-size:15px;color:var(--soft);font-weight:500}
-.stat .big{font-size:30px;font-weight:800;color:var(--accent);overflow-wrap:anywhere}
-.stat ol{margin:10px 0 0;padding-left:22px;line-height:1.7;overflow-wrap:anywhere}
-@media (max-width:700px){#settings{justify-content:center;padding:13px 0}#settings span{display:none}}
-@media (prefers-reduced-motion:reduce){#glow{animation:none!important}}`;
-  document.head.append(css);
 
   // Temas y colores
   const MODES = {
@@ -847,25 +846,83 @@ aside,.player{background:var(--panel)}
       applyTheme();
     }
   };
-
-  const glow = el('div');
-  glow.id = 'glow';
-  $('fullBack').after(glow);
   player.addEventListener('play', () => $('bar').classList.add('playing'));
   player.addEventListener('pause', () => $('bar').classList.remove('playing'));
 
+  // Estilos de cambio de carátula
+  const COVERS = {
+    slide: ['Deslizar', d => [
+      { transform: `translateX(${-d * 110}%) scale(.85)`, opacity: 0 },
+      { transform: `translateX(${d * 110}%) scale(.85)`, opacity: 0 }]],
+    flip: ['Girar', d => [
+      { transform: `perspective(700px) rotateY(${-d * 90}deg)` },
+      { transform: `perspective(700px) rotateY(${d * 90}deg)` }, true]],
+    vinyl: ['Vinilo', d => [
+      { transform: `rotate(${-d * 220}deg) scale(.2)`, borderRadius: '50%', opacity: 0 },
+      { transform: `rotate(${d * 220}deg) scale(.2)`, borderRadius: '50%', opacity: 0 }]],
+    zoom: ['Zoom', () => [
+      { transform: 'scale(1.7)', opacity: 0 },
+      { transform: 'scale(.4)', opacity: 0 }]],
+    cards: ['Cartas', d => [
+      { transform: `translateX(${-d * 130}%) rotate(${-d * 22}deg)`, opacity: 0 },
+      { transform: 'scale(.75)', opacity: .2 }]],
+    blur: ['Desenfoque', () => [
+      { filter: 'blur(28px)', opacity: 0 },
+      { filter: 'blur(28px)', opacity: 0 }]],
+    drop: ['Caída', () => [
+      { transform: 'translateY(70%) rotate(8deg)', opacity: 0 },
+      { transform: 'translateY(-90%)', opacity: 0 }]]
+  };
+
+  const changeCover = (oldBox, newBox, d) => {
+    const names = Object.keys(COVERS);
+    const name = settings.cover === 'random' ? names[Math.floor(Math.random() * names.length)] : settings.cover;
+    const [out, enter, inTurns] = (COVERS[name] || COVERS.slide)[1](d);
+    const still = { transform: 'none', filter: 'none', opacity: 1 };
+    const duration = inTurns ? 330 : 620;
+    const easing = 'cubic-bezier(.3,0,.2,1)';
+    oldBox.animate([still, { ...still, ...out }], { duration, easing: inTurns ? 'ease-in' : easing, fill: 'forwards' })
+      .onfinish = () => oldBox.remove();
+    newBox.animate([{ ...still, ...enter }, still],
+      { duration, delay: inTurns ? duration : 0, easing: inTurns ? 'ease-out' : easing, fill: 'backwards' });
+  };
+
   // Ajustes
-  ICONS.sliders = 'M3 6h10v2H3zM17 6h4v2h-4zM14 4h2v6h-2zM3 16h4v2H3zM11 16h10v2H11zM8 14h2v6H8z';
   const options = el('dialog');
   options.id = 'options';
   options.innerHTML = `<form method="dialog"><h2>Ajustes</h2>
     <label>Fondo <select name="mode"><option value="dark">Oscuro</option><option value="black">Negro</option><option value="light">Claro</option></select></label>
     <label>Tu color <input type="color" name="color"></label>
     <label>Usar el color de la carátula <input type="checkbox" name="auto"></label>
+    <label>Cambio de carátula <select name="cover">
+      ${Object.entries(COVERS).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}
+      <option value="random">Sorpresa</option></select></label>
+    <div id="stage"></div>
     <label>Quitar silencios entre canciones <input type="checkbox" name="gapless"></label>
     <label>Mezclar canciones (prueba) <input type="checkbox" name="fade"></label>
+    <label>Estilo de mezcla <select name="mixStyle"><option value="smooth">Suave</option><option value="dj">DJ</option><option value="echo">Eco</option></select></label>
+    <label>Duración de la mezcla <select name="mixTime"><option value="4">4 segundos</option><option value="8">8 segundos</option><option value="12">12 segundos</option></select></label>
     <div class="actions"><button class="main">Listo</button></div></form>`;
   document.body.append(options);
+
+  let hue = 10;
+  const sample = () => {
+    const box = el('div', 'cover');
+    hue += 110;
+    box.style.background = `hsl(${hue % 360} 60% 50%)`;
+    box.innerHTML = icon('note');
+    $('stage').append(box);
+    return box;
+  };
+  let shown = sample();
+  const preview = () => {
+    const old = shown;
+    shown = sample();
+    old.style.zIndex = 1;
+    changeCover(old, shown, 1);
+  };
+  $('stage').onclick = preview;
+
   for (const field of options.querySelectorAll('[name]')) {
     const prop = field.type === 'checkbox' ? 'checked' : 'value';
     field[prop] = settings[field.name];
@@ -873,6 +930,7 @@ aside,.player{background:var(--panel)}
       settings[field.name] = field[prop];
       save('settings', settings);
       applyTheme();
+      if (field.name === 'cover') preview();
     };
   }
   const gear = button('', icon('sliders') + '<span>Ajustes</span>', 'Ajustes', () => options.showModal());
@@ -903,7 +961,6 @@ aside,.player{background:var(--panel)}
   player.addEventListener('timeupdate', countTime);
   player.addEventListener('pause', saveStats);
 
-  ICONS.star = 'M12 2l3 6.5 7 .9-5.1 4.9 1.3 7L12 17.8l-6.2 3.5 1.3-7L2 9.4l7-.9z';
   VIEWS.stats = ['Tu resumen', 'star', ''];
   const panel = el('div');
   panel.id = 'stats';
@@ -920,7 +977,6 @@ aside,.player{background:var(--panel)}
     if (list.length) {
       const ol = el('ol');
       ol.append(...list.map(([name, s]) => el('li', '', `${name} · ${minutes(s)}`)));
-      ol.querySelectorAll('li').forEach(li => { li.style.display = 'list-item'; });
       box.append(ol);
     }
     return box;
@@ -954,101 +1010,156 @@ aside,.player{background:var(--panel)}
     $('search').hidden = view === 'stats';
     if (view === 'stats') drawStats();
   };
-  $('search').oninput = () => render();
 
-  // Silencio al comienzo y al final de cada MP3
-  const silences = new Map();
-  const listen = async part => {
-    const audio = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await part.arrayBuffer());
-    const d = audio.getChannelData(0);
-    let a = 0, z = d.length - 1;
-    while (a < d.length && Math.abs(d[a]) < .008) a++;
-    if (a === d.length) return [0, 0];
-    while (z > a && Math.abs(d[z]) < .008) z--;
-    return [a / audio.sampleRate, (d.length - 1 - z) / audio.sampleRate];
-  };
+  // Análisis de cada MP3: silencio al comienzo, al final y dónde pierde fuerza
+  const NONE = { start: 0, end: 0, out: 0 };
+  const songInfo = new Map();
+  const decode = async part =>
+    new OfflineAudioContext(1, 1, 44100).decodeAudioData(await part.arrayBuffer());
+
   const learn = async id => {
     const s = byId(id);
-    if (!s || silences.has(id) || !(settings.gapless || settings.fade)) return;
-    silences.set(id, [0, 0]);
+    if (!s || songInfo.has(id) || !(settings.gapless || settings.fade)) return;
+    songInfo.set(id, NONE);
     if (!/mpeg|mp3/i.test(s.file.type + s.file.name)) return;
     try {
       const h = new Uint8Array(await s.file.slice(0, 10).arrayBuffer());
       const tagged = String.fromCharCode(h[0], h[1], h[2]) === 'ID3';
       const from = tagged ? 10 + (h[6] << 21 | h[7] << 14 | h[8] << 7 | h[9]) : 0;
-      const [start] = await listen(s.file.slice(from, from + 300000));
-      const [, end] = await listen(s.file.slice(-300000));
-      silences.set(id, [Math.min(start, 8), Math.min(end, 10)]);
+
+      const first = await decode(s.file.slice(from, from + 300000));
+      const a = first.getChannelData(0);
+      let i = 0;
+      while (i < a.length && Math.abs(a[i]) < .008) i++;
+      const start = i === a.length ? 0 : Math.min(i / first.sampleRate, 8);
+
+      const last = await decode(s.file.slice(-600000));
+      const z = last.getChannelData(0);
+      let j = z.length - 1;
+      while (j > 0 && Math.abs(z[j]) < .008) j--;
+      const end = j === 0 ? 0 : Math.min((z.length - 1 - j) / last.sampleRate, 10);
+
+      const size = Math.floor(last.sampleRate / 4);
+      const levels = [];
+      for (let p = 0; p + size <= z.length; p += size) {
+        let sum = 0;
+        for (let k = p; k < p + size; k++) sum += z[k] * z[k];
+        levels.push(Math.sqrt(sum / size));
+      }
+      const strong = [...levels].sort((x, y) => x - y)[Math.floor(levels.length * .8)] || 0;
+      let w = levels.length - 1;
+      while (w > 0 && levels[w] < strong * .4) w--;
+      const out = Math.min((levels.length - 1 - w) / 4, 12);
+      songInfo.set(id, { start, end, out });
     } catch {}
   };
+
   player.addEventListener('loadedmetadata', () => {
-    if (typeof restoring !== 'undefined' && restoring) return;
-    const start = silences.get(current)?.[0] || 0;
+    if (restoring) return;
+    const { start } = songInfo.get(current) || NONE;
     if (settings.gapless && start > .3) player.currentTime = start - .05;
   });
 
-  // Mezcla: el final de la canción vieja se apaga encima de la nueva
-  const MIX = 5;
+  // Mezcla: la canción vieja se va por un segundo reproductor
   const tail = new Audio();
-  let audio = null, gain = null, tailUrl = null, ready = null, mixed = null, stopTimer, riseTimer;
+  let audio = null, gain, filter, send;
+  let tailUrl = null, ready = null, armed = null, mixing = false, stopTimer, riseTimer;
+
   document.addEventListener('click', () => {
     if (!settings.fade) return;
     if (audio) return void audio.resume().catch(() => {});
     try {
       audio = new AudioContext();
       gain = audio.createGain();
-      audio.createMediaElementSource(tail).connect(gain).connect(audio.destination);
+      filter = audio.createBiquadFilter();
+      send = audio.createGain();
+      const delay = audio.createDelay(1), feedback = audio.createGain();
+      filter.type = 'lowpass';
+      filter.frequency.value = 20000;
+      send.gain.value = 0;
+      delay.delayTime.value = .38;
+      feedback.gain.value = .55;
+      audio.createMediaElementSource(tail).connect(filter).connect(gain).connect(audio.destination);
+      gain.connect(send).connect(delay).connect(audio.destination);
+      delay.connect(feedback).connect(delay);
       tail.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
       tail.play().catch(() => {});
       audio.resume().catch(() => {});
     } catch { audio = null; }
   });
+
   const stopTail = () => {
     clearTimeout(stopTimer);
     clearInterval(riseTimer);
+    armed = null;
     tail.pause();
     player.volume = 1;
   };
   player.addEventListener('pause', () => { if (!player.ended) stopTail(); });
 
-  const mix = async () => {
-    const id = current;
-    mixed = id;
-    try {
-      tail.currentTime = player.currentTime + .05;
-      gain.gain.cancelScheduledValues(0);
-      gain.gain.value = 1;
-      await tail.play();
-    } catch { return; }
-    if (current !== id || player.paused) return stopTail();
-    gain.gain.setValueAtTime(1, audio.currentTime);
-    gain.gain.linearRampToValueAtTime(0, audio.currentTime + MIX);
+  // Deja la canción vieja sonando en silencio, lista para el cambio
+  const arm = () => {
+    armed = current;
+    for (const p of [gain.gain, filter.frequency, send.gain]) p.cancelScheduledValues(0);
+    gain.gain.value = 0;
+    filter.frequency.value = 20000;
+    send.gain.value = 0;
+    tail.currentTime = player.currentTime + .05;
+    tail.play().catch(() => { armed = null; });
+  };
+
+  const startMix = seconds => {
+    const t = audio.currentTime, g = gain.gain;
+    g.cancelScheduledValues(0);
+    if (settings.mixStyle === 'smooth') {
+      const curve = Float32Array.from({ length: 64 }, (_, i) => Math.cos(i / 63 * Math.PI / 2));
+      g.setValueCurveAtTime(curve, t, seconds);
+    } else if (settings.mixStyle === 'echo') {
+      g.setValueAtTime(1, t);
+      send.gain.setValueAtTime(.7, t);
+      g.setValueAtTime(1, t + seconds * .2);
+      g.linearRampToValueAtTime(0, t + seconds * .35);
+    } else {
+      g.setValueAtTime(1, t);
+      g.linearRampToValueAtTime(.8, t + seconds * .5);
+      g.linearRampToValueAtTime(0, t + seconds);
+      filter.frequency.setValueAtTime(16000, t);
+      filter.frequency.exponentialRampToValueAtTime(220, t + seconds * .9);
+    }
+    armed = null;
+    mixing = true;
     move(1);
-    let v = .2;
+    mixing = false;
+    let v = .3;
     player.volume = v;
     clearInterval(riseTimer);
     riseTimer = setInterval(() => {
       v = Math.min(1, v + .05);
       player.volume = v;
       if (v === 1) clearInterval(riseTimer);
-    }, 180);
+    }, seconds * 30);
     clearTimeout(stopTimer);
-    stopTimer = setTimeout(stopTail, MIX * 1000 + 200);
+    stopTimer = setTimeout(stopTail, seconds * 1000 + 300);
   };
 
   player.addEventListener('timeupdate', () => {
     if (repeat || player.paused || current === null || !(player.duration > 30) || queue.length < 2) return;
-    const silence = silences.get(current)?.[1] || 0;
-    const left = player.duration - silence - player.currentTime;
-    const canMix = settings.fade && audio?.state === 'running' && !document.hidden;
-    if (canMix && left < 15 && left > MIX && ready !== current) {
-      ready = current;
-      if (tailUrl) URL.revokeObjectURL(tailUrl);
-      tail.src = tailUrl = URL.createObjectURL(byId(current).file);
-      tail.load();
+    const { end, out } = songInfo.get(current) || NONE;
+    const seconds = Number(settings.mixTime);
+    const left = player.duration - player.currentTime;
+    const point = Math.max(out + seconds * .4, end + seconds);
+    if (settings.fade && audio?.state === 'running' && !document.hidden && player.duration > point * 3) {
+      if (ready !== current && left < point + 15) {
+        ready = current;
+        if (tailUrl) URL.revokeObjectURL(tailUrl);
+        tail.src = tailUrl = URL.createObjectURL(byId(current).file);
+        tail.load();
+      }
+      if (armed === current && left > point + 4) stopTail();
+      if (ready === current && armed !== current && left <= point + 2 && left > point - 1 && tail.readyState >= 1) arm();
+      if (armed === current && left <= point && !tail.paused) return startMix(seconds);
     }
-    if (canMix && left <= MIX && left > 1 && ready === current && mixed !== current && tail.readyState >= 1) mix();
-    else if (settings.gapless && silence > .3 && left <= 0) move(1);
+    if (settings.gapless && end > .3 && left <= end) move(1);
   });
 
   // Cambio de canción con movimiento
@@ -1069,17 +1180,15 @@ aside,.player{background:var(--panel)}
       ghost.append(...box.childNodes);
       $('bar').append(ghost);
     }
+    if (!mixing) stopTail();
     lastTime = null;
-    ready = mixed = null;
+    ready = null;
     playSongBase(id);
     if (animate) {
-      const time = { duration: 480, easing: 'cubic-bezier(.3,0,.2,1)' };
-      const side = direction * 110;
-      ghost.animate([{ transform: 'none', opacity: 1 }, { transform: `translateX(${-side}%) scale(.85)`, opacity: 0 }], time)
-        .onfinish = () => ghost.remove();
-      box.animate([{ transform: `translateX(${side}%) scale(.85)`, opacity: 0 }, { transform: 'none', opacity: 1 }], time);
+      changeCover(ghost, box, direction);
       $('nowTitle').parentElement.animate(
-        [{ transform: `translateX(${direction * 30}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], time);
+        [{ transform: `translateX(${direction * 30}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }],
+        { duration: 620, easing: 'cubic-bezier(.3,0,.2,1)' });
     }
     direction = 1;
     learn(id).then(() => learn(queue[(queue.indexOf(id) + 1) % queue.length]));
@@ -1090,8 +1199,6 @@ aside,.player{background:var(--panel)}
   console.error('Extras:', err);
 }
 
-
-  
 // Inicio
 (async () => {
   showModes();
