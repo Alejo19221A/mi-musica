@@ -734,6 +734,364 @@ load = async () => {
   playSong(last.id);
   player.pause();
 };
+// Colores, temas, resumen y transiciones
+try {
+  const settings = {
+    mode: 'dark', color: '#ff7a59', auto: true, gapless: true, fade: true, ...read('settings', {})
+  };
+  const root = document.documentElement;
+  const el = (tag, cls = '', text = '') => {
+    const node = document.createElement(tag);
+    node.className = cls;
+    node.textContent = text;
+    return node;
+  };
+
+  const css = el('style');
+  css.textContent = `
+@property --accent{syntax:'<color>';inherits:true;initial-value:#ff7a59}
+:root{--panel:#171b2b;--line:#2a3048;--on:#10131f;transition:--accent .9s}
+aside,.player{background:var(--panel)}
+.player{border-color:var(--line)}
+.now .cover,.actions button{background:var(--line)}
+.add,#toggle,.actions .main{color:var(--on)}
+.player.full{--text:#fff;--soft:#d5d9e6;background:#12141d;color:#fff}
+#settings{display:flex;align-items:center;gap:14px;width:100%;padding:12px;color:var(--soft)}
+.ghost{position:fixed;z-index:1;background:var(--line);pointer-events:none}
+#glow{display:none}
+.full #glow{display:block;position:absolute;inset:-35%;z-index:-1;opacity:.6;pointer-events:none;
+  background:radial-gradient(circle at 30% 35%,var(--c1),transparent 40%),
+    radial-gradient(circle at 70% 40%,var(--c2),transparent 38%),
+    radial-gradient(circle at 50% 72%,var(--c3),transparent 40%);
+  animation:glow 14s ease-in-out infinite alternate;animation-play-state:paused}
+.full.playing #glow{animation-play-state:running}
+@keyframes glow{from{transform:rotate(0) scale(1)}to{transform:rotate(70deg) scale(1.25)}}
+#options label{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0}
+#options select{background:var(--line);color:var(--text);border:0;border-radius:10px;padding:10px;font-size:16px}
+#options input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:var(--accent)}
+#options input[type=color]{width:52px;height:38px;border:0;background:none}
+#stats{display:grid;gap:12px}
+#stats select,.stat{background:var(--card);color:var(--text);border:0;border-radius:16px;padding:16px;font-size:16px}
+.stat h2{margin:0 0 8px;font-size:15px;color:var(--soft);font-weight:500}
+.stat .big{font-size:30px;font-weight:800;color:var(--accent);overflow-wrap:anywhere}
+.stat ol{margin:10px 0 0;padding-left:22px;line-height:1.7;overflow-wrap:anywhere}
+@media (max-width:700px){#settings{justify-content:center;padding:13px 0}#settings span{display:none}}
+@media (prefers-reduced-motion:reduce){#glow{animation:none!important}}`;
+  document.head.append(css);
+
+  // Temas y colores
+  const MODES = {
+    dark: ['#10131f', '#1b2033', '#f4f5fa', '#9aa3bd', '#171b2b', '#2a3048'],
+    black: ['#000000', '#161616', '#ffffff', '#a0a0a0', '#0b0b0b', '#262626'],
+    light: ['#f3f4f8', '#ffffff', '#171a26', '#5f677d', '#ffffff', '#dfe2ec']
+  };
+  let coverColors = null;
+
+  const toHsl = (r, g, b) => {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min, l = (max + min) / 2;
+    if (!d) return [0, 0, l];
+    const h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return [h * 60, d / (1 - Math.abs(2 * l - 1)), l];
+  };
+  const hsl = (h, s, l) => `hsl(${Math.round(h) % 360} ${Math.round(s * 100)}% ${Math.round(l * 100)}%)`;
+
+  const applyTheme = () => {
+    const light = settings.mode === 'light';
+    const values = MODES[settings.mode] || MODES.dark;
+    ['bg', 'card', 'text', 'soft', 'panel', 'line'].forEach((n, i) => root.style.setProperty('--' + n, values[i]));
+    const own = toHsl(...[1, 3, 5].map(i => parseInt(settings.color.slice(i, i + 2), 16)));
+    const colors = (settings.auto && coverColors) ||
+      [own, [own[0] + 40, own[1], own[2]], [own[0] + 320, own[1], own[2]]];
+    const [h, s, l] = colors[0];
+    root.style.setProperty('--accent', hsl(h, s, light ? Math.min(l, .42) : Math.min(.78, Math.max(l, .62))));
+    root.style.setProperty('--on', light ? '#ffffff' : '#10131f');
+    root.style.colorScheme = light ? 'light' : 'dark';
+    colors.forEach((c, i) => root.style.setProperty('--c' + (i + 1), hsl(c[0], c[1], .45)));
+    document.querySelector('meta[name=theme-color]').content = values[0];
+  };
+
+  const readColors = img => {
+    const c = el('canvas');
+    c.width = c.height = 32;
+    const x = c.getContext('2d');
+    x.drawImage(img, 0, 0, 32, 32);
+    const d = x.getImageData(0, 0, 32, 32).data;
+    const bins = Array.from({ length: 12 }, () => [0, 0, 0, 0]);
+    for (let i = 0; i < d.length; i += 4) {
+      const [h, s, l] = toHsl(d[i], d[i + 1], d[i + 2]);
+      const w = s * (1 - Math.abs(2 * l - 1));
+      const bin = bins[Math.floor(h / 30) % 12];
+      bin[0] += w;
+      for (let k = 0; k < 3; k++) bin[k + 1] += d[i + k] * w;
+    }
+    const best = bins.filter(b => b[0] > 15).sort((a, b) => b[0] - a[0]).slice(0, 3)
+      .map(b => toHsl(b[1] / b[0], b[2] / b[0], b[3] / b[0]))
+      .map(([h, s, l]) => [h, Math.max(s, .5), l]);
+    if (!best.length) return null;
+    while (best.length < 3) best.push([best[0][0] + 35 * best.length, best[0][1], best[0][2]]);
+    return best;
+  };
+
+  $('fullBack').addEventListener('load', () => {
+    try { coverColors = readColors($('fullBack')); } catch { coverColors = null; }
+    applyTheme();
+    $('fullBack').animate([{ opacity: 0 }, { opacity: 1 }], 900);
+    $('backdrop').animate([{ opacity: 0 }, { opacity: .35 }], 900);
+  });
+  const showCoverBase = showCover;
+  showCover = async (...args) => {
+    await showCoverBase(...args);
+    if (current === args[0].id && !coverUrl) {
+      coverColors = null;
+      applyTheme();
+    }
+  };
+
+  const glow = el('div');
+  glow.id = 'glow';
+  $('fullBack').after(glow);
+  player.addEventListener('play', () => $('bar').classList.add('playing'));
+  player.addEventListener('pause', () => $('bar').classList.remove('playing'));
+
+  // Ajustes
+  ICONS.sliders = 'M3 6h10v2H3zM17 6h4v2h-4zM14 4h2v6h-2zM3 16h4v2H3zM11 16h10v2H11zM8 14h2v6H8z';
+  const options = el('dialog');
+  options.id = 'options';
+  options.innerHTML = `<form method="dialog"><h2>Ajustes</h2>
+    <label>Fondo <select name="mode"><option value="dark">Oscuro</option><option value="black">Negro</option><option value="light">Claro</option></select></label>
+    <label>Tu color <input type="color" name="color"></label>
+    <label>Usar el color de la carátula <input type="checkbox" name="auto"></label>
+    <label>Quitar silencios entre canciones <input type="checkbox" name="gapless"></label>
+    <label>Mezclar canciones (prueba) <input type="checkbox" name="fade"></label>
+    <div class="actions"><button class="main">Listo</button></div></form>`;
+  document.body.append(options);
+  for (const field of options.querySelectorAll('[name]')) {
+    const prop = field.type === 'checkbox' ? 'checked' : 'value';
+    field[prop] = settings[field.name];
+    field.oninput = () => {
+      settings[field.name] = field[prop];
+      save('settings', settings);
+      applyTheme();
+    };
+  }
+  const gear = button('', icon('sliders') + '<span>Ajustes</span>', 'Ajustes', () => options.showModal());
+  gear.id = 'settings';
+  $('nav').after(gear);
+
+  // Resumen del mes
+  const stats = read('stats', {});
+  let lastTime = null, statsSaved = 0, month = null;
+  const pad = n => String(n).padStart(2, '0');
+  const saveStats = () => { statsSaved = Date.now(); save('stats', stats); };
+
+  const countTime = () => {
+    const t = player.currentTime, passed = lastTime === null ? 0 : t - lastTime;
+    lastTime = t;
+    const s = byId(current);
+    if (!s || player.paused || passed <= 0 || passed > 5) return;
+    const now = new Date();
+    const m = stats[`${now.getFullYear()}-${pad(now.getMonth() + 1)}`] ??= { total: 0, songs: {}, artists: {}, days: {} };
+    const [title, artist] = split(s.name);
+    const add = (group, key) => { group[key] = (group[key] || 0) + passed; };
+    m.total += passed;
+    add(m.songs, artist === UNKNOWN ? title : `${title} - ${artist}`);
+    if (artist !== UNKNOWN) add(m.artists, artist);
+    add(m.days, now.getDate());
+    if (Date.now() - statsSaved > 10000) saveStats();
+  };
+  player.addEventListener('timeupdate', countTime);
+  player.addEventListener('pause', saveStats);
+
+  ICONS.star = 'M12 2l3 6.5 7 .9-5.1 4.9 1.3 7L12 17.8l-6.2 3.5 1.3-7L2 9.4l7-.9z';
+  VIEWS.stats = ['Tu resumen', 'star', ''];
+  const panel = el('div');
+  panel.id = 'stats';
+  $('list').after(panel);
+
+  const minutes = s => s < 60 ? 'menos de 1 min' : `${Math.round(s / 60)} min`;
+  const monthName = key => {
+    const [y, m] = key.split('-');
+    return new Date(y, m - 1, 1).toLocaleDateString('es', { month: 'long', year: 'numeric' });
+  };
+  const statCard = (title, big, list = []) => {
+    const box = el('div', 'stat');
+    box.append(el('h2', '', title), el('div', 'big', big));
+    if (list.length) {
+      const ol = el('ol');
+      ol.append(...list.map(([name, s]) => el('li', '', `${name} · ${minutes(s)}`)));
+      ol.querySelectorAll('li').forEach(li => { li.style.display = 'list-item'; });
+      box.append(ol);
+    }
+    return box;
+  };
+
+  const drawStats = () => {
+    const months = Object.keys(stats).sort().reverse();
+    $('list').replaceChildren();
+    $('sort').hidden = true;
+    $('empty').hidden = months.length > 0;
+    $('empty').textContent = 'Escucha música y aquí saldrá tu resumen.';
+    $('count').textContent = 'Tu música, mes por mes';
+    if (!months.length) return panel.replaceChildren();
+    if (!stats[month]) month = months[0];
+    const m = stats[month];
+    const top = group => Object.entries(group).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const songsTop = top(m.songs), artistsTop = top(m.artists), day = top(m.days)[0];
+    const picker = el('select');
+    picker.append(...months.map(k => new Option(monthName(k), k, false, k === month)));
+    picker.onchange = () => { month = picker.value; drawStats(); };
+    panel.replaceChildren(picker, statCard('Escuchaste', minutes(m.total)));
+    if (songsTop.length) panel.append(statCard('Tu canción del mes', songsTop[0][0], songsTop));
+    if (artistsTop.length) panel.append(statCard('Tu artista del mes', artistsTop[0][0], artistsTop));
+    if (day) panel.append(statCard('Tu día más musical', `${day[0]} de ${monthName(month).split(' ')[0]}`, [['Ese día', day[1]]]));
+  };
+
+  const renderBase = render;
+  render = () => {
+    renderBase();
+    panel.hidden = view !== 'stats';
+    $('search').hidden = view === 'stats';
+    if (view === 'stats') drawStats();
+  };
+  $('search').oninput = () => render();
+
+  // Silencio al comienzo y al final de cada MP3
+  const silences = new Map();
+  const listen = async part => {
+    const audio = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await part.arrayBuffer());
+    const d = audio.getChannelData(0);
+    let a = 0, z = d.length - 1;
+    while (a < d.length && Math.abs(d[a]) < .008) a++;
+    if (a === d.length) return [0, 0];
+    while (z > a && Math.abs(d[z]) < .008) z--;
+    return [a / audio.sampleRate, (d.length - 1 - z) / audio.sampleRate];
+  };
+  const learn = async id => {
+    const s = byId(id);
+    if (!s || silences.has(id) || !(settings.gapless || settings.fade)) return;
+    silences.set(id, [0, 0]);
+    if (!/mpeg|mp3/i.test(s.file.type + s.file.name)) return;
+    try {
+      const h = new Uint8Array(await s.file.slice(0, 10).arrayBuffer());
+      const tagged = String.fromCharCode(h[0], h[1], h[2]) === 'ID3';
+      const from = tagged ? 10 + (h[6] << 21 | h[7] << 14 | h[8] << 7 | h[9]) : 0;
+      const [start] = await listen(s.file.slice(from, from + 300000));
+      const [, end] = await listen(s.file.slice(-300000));
+      silences.set(id, [Math.min(start, 8), Math.min(end, 10)]);
+    } catch {}
+  };
+  player.addEventListener('loadedmetadata', () => {
+    if (typeof restoring !== 'undefined' && restoring) return;
+    const start = silences.get(current)?.[0] || 0;
+    if (settings.gapless && start > .3) player.currentTime = start - .05;
+  });
+
+  // Mezcla: el final de la canción vieja se apaga encima de la nueva
+  const MIX = 5;
+  const tail = new Audio();
+  let audio = null, gain = null, tailUrl = null, ready = null, mixed = null, stopTimer, riseTimer;
+  document.addEventListener('click', () => {
+    if (!settings.fade) return;
+    if (audio) return void audio.resume().catch(() => {});
+    try {
+      audio = new AudioContext();
+      gain = audio.createGain();
+      audio.createMediaElementSource(tail).connect(gain).connect(audio.destination);
+      tail.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+      tail.play().catch(() => {});
+      audio.resume().catch(() => {});
+    } catch { audio = null; }
+  });
+  const stopTail = () => {
+    clearTimeout(stopTimer);
+    clearInterval(riseTimer);
+    tail.pause();
+    player.volume = 1;
+  };
+  player.addEventListener('pause', () => { if (!player.ended) stopTail(); });
+
+  const mix = async () => {
+    const id = current;
+    mixed = id;
+    try {
+      tail.currentTime = player.currentTime + .05;
+      gain.gain.cancelScheduledValues(0);
+      gain.gain.value = 1;
+      await tail.play();
+    } catch { return; }
+    if (current !== id || player.paused) return stopTail();
+    gain.gain.setValueAtTime(1, audio.currentTime);
+    gain.gain.linearRampToValueAtTime(0, audio.currentTime + MIX);
+    move(1);
+    let v = .2;
+    player.volume = v;
+    clearInterval(riseTimer);
+    riseTimer = setInterval(() => {
+      v = Math.min(1, v + .05);
+      player.volume = v;
+      if (v === 1) clearInterval(riseTimer);
+    }, 180);
+    clearTimeout(stopTimer);
+    stopTimer = setTimeout(stopTail, MIX * 1000 + 200);
+  };
+
+  player.addEventListener('timeupdate', () => {
+    if (repeat || player.paused || current === null || !(player.duration > 30) || queue.length < 2) return;
+    const silence = silences.get(current)?.[1] || 0;
+    const left = player.duration - silence - player.currentTime;
+    const canMix = settings.fade && audio?.state === 'running' && !document.hidden;
+    if (canMix && left < 15 && left > MIX && ready !== current) {
+      ready = current;
+      if (tailUrl) URL.revokeObjectURL(tailUrl);
+      tail.src = tailUrl = URL.createObjectURL(byId(current).file);
+      tail.load();
+    }
+    if (canMix && left <= MIX && left > 1 && ready === current && mixed !== current && tail.readyState >= 1) mix();
+    else if (settings.gapless && silence > .3 && left <= 0) move(1);
+  });
+
+  // Cambio de canción con movimiento
+  let direction = 1;
+  const moveBase = move;
+  move = step => { direction = step; moveBase(step); };
+
+  const playSongBase = playSong;
+  playSong = id => {
+    const box = $('nowCover');
+    const animate = current !== null && id !== current && byId(id) && !document.hidden;
+    let ghost = null;
+    if (animate) {
+      const r = box.getBoundingClientRect();
+      ghost = el('div', 'cover ghost');
+      ghost.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;` +
+        `border-radius:${getComputedStyle(box).borderRadius}`;
+      ghost.append(...box.childNodes);
+      $('bar').append(ghost);
+    }
+    lastTime = null;
+    ready = mixed = null;
+    playSongBase(id);
+    if (animate) {
+      const time = { duration: 480, easing: 'cubic-bezier(.3,0,.2,1)' };
+      const side = direction * 110;
+      ghost.animate([{ transform: 'none', opacity: 1 }, { transform: `translateX(${-side}%) scale(.85)`, opacity: 0 }], time)
+        .onfinish = () => ghost.remove();
+      box.animate([{ transform: `translateX(${side}%) scale(.85)`, opacity: 0 }, { transform: 'none', opacity: 1 }], time);
+      $('nowTitle').parentElement.animate(
+        [{ transform: `translateX(${direction * 30}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], time);
+    }
+    direction = 1;
+    learn(id).then(() => learn(queue[(queue.indexOf(id) + 1) % queue.length]));
+  };
+
+  applyTheme();
+} catch (err) {
+  console.error('Extras:', err);
+}
+
+
+  
 // Inicio
 (async () => {
   showModes();
