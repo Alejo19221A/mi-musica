@@ -703,7 +703,37 @@ player.onended = () => move(1);
 $('seek').oninput = () => {
   if (player.duration > 0) player.currentTime = $('seek').value / 100 * player.duration;
 };
+// Seguir donde ibas
+let restoring = false, restored = false, lastSave = 0;
 
+function saveLast() {
+  if (current === null || restoring) return;
+  lastSave = Date.now();
+  save('last', { id: current, time: player.currentTime, base, queue });
+}
+player.addEventListener('timeupdate', () => { if (Date.now() - lastSave > 5000) saveLast(); });
+player.addEventListener('pause', saveLast);
+document.addEventListener('visibilitychange', saveLast);
+
+const loadSongs = load;
+load = async () => {
+  await loadSongs();
+  if (restored) return;
+  restored = true;
+  const last = read('last', null);
+  if (!last || current !== null || !byId(last.id)) return;
+  base = last.base.filter(id => byId(id));
+  queue = last.queue.filter(id => byId(id));
+  restoring = true;
+  player.addEventListener('loadedmetadata', () => {
+    restoring = false;
+    if (current !== last.id) return;
+    player.currentTime = last.time;
+    counted = last.time >= 30;
+  }, { once: true });
+  playSong(last.id);
+  player.pause();
+};
 // Inicio
 (async () => {
   showModes();
